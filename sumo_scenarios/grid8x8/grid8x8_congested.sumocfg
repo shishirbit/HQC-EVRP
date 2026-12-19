@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<configuration>
+  <input>
+    <net-file value="grid8x8.net.xml" />
+    <route-files value="bg_congested.rou.xml" />
+    <additional-files value="charging_stations.add.xml" />
+  </input>
+  <time>
+    <begin value="0" />
+    <end value="2400" />
+    <step-length value="1.0" />
+  </time>
+  <processing>
+    <time-to-teleport value="300" />
+    <ignore-route-errors value="true" />
+  </processing>
+  <report>
+    <no-step-log value="true" />
+    <no-warnings value="true" />
+  </report>
+</configuration>

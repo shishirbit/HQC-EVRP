@@ -1,0 +1,27 @@
+# Temporary LaTeX build files
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Large staging/temp directories
+paper/_overleaf_stage/
+paper/ieee_access/ACCESS_latex_template_20260513/

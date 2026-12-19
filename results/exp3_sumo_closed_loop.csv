@@ -1,0 +1,13 @@
+solver,sumocfg,n_orders_total,n_orders_served,service_completion_rate,on_time_rate,avg_delivery_time_s,total_tardiness_s,fleet_distance_km,fleet_energy_kwh,charging_visits,bg_avg_speed_mps,bg_avg_wait_s,replan_epochs,mean_opt_runtime_s,mean_raw_feasibility,total_wall_time_s,saturation
+static_nn,grid5x5_low.sumocfg,20,12,0.6,1.0,197.58,0.0,12.323,102.779,0,7.579,0.283,9,0.0,0.0,1.16,low
+nn_2opt,grid5x5_low.sumocfg,20,12,0.6,1.0,198.08,0.0,12.28,102.922,0,7.608,0.249,9,0.0,0.0,1.13,low
+alns,grid5x5_low.sumocfg,20,12,0.6,1.0,198.08,0.0,12.28,102.922,0,7.608,0.249,9,0.0009,0.0,1.22,low
+neal_qubo,grid5x5_low.sumocfg,20,12,0.6,1.0,198.08,0.0,12.28,102.922,0,7.608,0.249,9,0.005,1.0,1.07,low
+static_nn,grid5x5_moderate.sumocfg,20,14,0.7,1.0,233.06,0.0,16.758,104.032,0,7.305,0.611,9,0.0,0.0,1.63,moderate
+nn_2opt,grid5x5_moderate.sumocfg,20,14,0.7,1.0,237.63,0.0,16.746,104.15,0,7.298,0.579,9,0.0,0.0,1.59,moderate
+alns,grid5x5_moderate.sumocfg,20,14,0.7,1.0,237.63,0.0,16.746,104.15,0,7.298,0.579,9,0.0008,0.0,1.62,moderate
+neal_qubo,grid5x5_moderate.sumocfg,20,12,0.6,1.0,219.67,0.0,15.79,103.972,0,7.359,0.581,9,0.0042,1.0,1.63,moderate
+static_nn,grid5x5_congested.sumocfg,20,12,0.6,1.0,223.83,0.0,13.493,103.478,0,7.14,1.072,9,0.0,0.0,2.14,congested
+nn_2opt,grid5x5_congested.sumocfg,20,12,0.6,1.0,221.42,0.0,13.48,103.537,0,7.133,1.069,9,0.0,0.0,2.21,congested
+alns,grid5x5_congested.sumocfg,20,12,0.6,1.0,221.42,0.0,13.48,103.537,0,7.133,1.069,9,0.0008,0.0,2.25,congested
+neal_qubo,grid5x5_congested.sumocfg,20,12,0.6,1.0,221.42,0.0,13.48,103.537,0,7.133,1.069,9,0.0043,1.0,2.29,congested

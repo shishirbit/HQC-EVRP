@@ -1,0 +1,439 @@
+{
+  "depot_node": "D4",
+  "charging_stations": [
+    {
+      "station_id": "cs_0",
+      "edge_id": "B1A1",
+      "lane_id": "B1A1_0",
+      "node_id": "B1",
+      "power_w": 50000.0,
+      "efficiency": 0.9
+    },
+    {
+      "station_id": "cs_1",
+      "edge_id": "B6A6",
+      "lane_id": "B6A6_0",
+      "node_id": "B6",
+      "power_w": 50000.0,
+      "efficiency": 0.9
+    },
+    {
+      "station_id": "cs_2",
+      "edge_id": "G1F1",
+      "lane_id": "G1F1_0",
+      "node_id": "G1",
+      "power_w": 50000.0,
+      "efficiency": 0.9
+    },
+    {
+      "station_id": "cs_3",
+      "edge_id": "G6F6",
+      "lane_id": "G6F6_0",
+      "node_id": "G6",
+      "power_w": 50000.0,
+      "efficiency": 0.9
+    }
+  ],
+  "orders": [
+    {
+      "order_id": "C01",
+      "node_id": "A3",
+      "edge_id": "A2A3",
+      "demand_kg": 60.0,
+      "tw_start_s": 161.8,
+      "tw_end_s": 777.3,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C02",
+      "node_id": "A6",
+      "edge_id": "A5A6",
+      "demand_kg": 20.0,
+      "tw_start_s": 302.0,
+      "tw_end_s": 991.9,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C03",
+      "node_id": "C7",
+      "edge_id": "B7C7",
+      "demand_kg": 20.0,
+      "tw_start_s": 196.6,
+      "tw_end_s": 778.5,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C04",
+      "node_id": "C7",
+      "edge_id": "B7C7",
+      "demand_kg": 40.0,
+      "tw_start_s": 198.6,
+      "tw_end_s": 1053.4,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C05",
+      "node_id": "G5",
+      "edge_id": "F5G5",
+      "demand_kg": 20.0,
+      "tw_start_s": 541.7,
+      "tw_end_s": 1143.0,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C06",
+      "node_id": "A0",
+      "edge_id": "A1A0",
+      "demand_kg": 60.0,
+      "tw_start_s": 471.4,
+      "tw_end_s": 940.4,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C07",
+      "node_id": "A2",
+      "edge_id": "A1A2",
+      "demand_kg": 20.0,
+      "tw_start_s": 440.2,
+      "tw_end_s": 920.8,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C08",
+      "node_id": "H7",
+      "edge_id": "G7H7",
+      "demand_kg": 20.0,
+      "tw_start_s": 260.1,
+      "tw_end_s": 886.8,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C09",
+      "node_id": "E1",
+      "edge_id": "D1E1",
+      "demand_kg": 60.0,
+      "tw_start_s": 345.3,
+      "tw_end_s": 782.9,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C10",
+      "node_id": "C5",
+      "edge_id": "B5C5",
+      "demand_kg": 60.0,
+      "tw_start_s": 370.4,
+      "tw_end_s": 1022.2,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C11",
+      "node_id": "H1",
+      "edge_id": "G1H1",
+      "demand_kg": 100.0,
+      "tw_start_s": 426.6,
+      "tw_end_s": 1117.7,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C12",
+      "node_id": "C6",
+      "edge_id": "B6C6",
+      "demand_kg": 20.0,
+      "tw_start_s": 311.2,
+      "tw_end_s": 1100.4,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C13",
+      "node_id": "E3",
+      "edge_id": "D3E3",
+      "demand_kg": 80.0,
+      "tw_start_s": 448.7,
+      "tw_end_s": 1175.1,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C14",
+      "node_id": "F5",
+      "edge_id": "E5F5",
+      "demand_kg": 100.0,
+      "tw_start_s": 547.2,
+      "tw_end_s": 1200.6,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C15",
+      "node_id": "F5",
+      "edge_id": "E5F5",
+      "demand_kg": 80.0,
+      "tw_start_s": 299.8,
+      "tw_end_s": 735.1,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C16",
+      "node_id": "G4",
+      "edge_id": "F4G4",
+      "demand_kg": 40.0,
+      "tw_start_s": 468.4,
+      "tw_end_s": 928.1,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C17",
+      "node_id": "E2",
+      "edge_id": "D2E2",
+      "demand_kg": 60.0,
+      "tw_start_s": 201.7,
+      "tw_end_s": 783.4,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C18",
+      "node_id": "D3",
+      "edge_id": "C3D3",
+      "demand_kg": 20.0,
+      "tw_start_s": 467.1,
+      "tw_end_s": 1073.2,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C19",
+      "node_id": "G5",
+      "edge_id": "F5G5",
+      "demand_kg": 60.0,
+      "tw_start_s": 127.8,
+      "tw_end_s": 829.2,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C20",
+      "node_id": "H2",
+      "edge_id": "G2H2",
+      "demand_kg": 60.0,
+      "tw_start_s": 126.2,
+      "tw_end_s": 715.1,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C21",
+      "node_id": "C0",
+      "edge_id": "B0C0",
+      "demand_kg": 80.0,
+      "tw_start_s": 375.4,
+      "tw_end_s": 1142.7,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C22",
+      "node_id": "H7",
+      "edge_id": "G7H7",
+      "demand_kg": 20.0,
+      "tw_start_s": 426.6,
+      "tw_end_s": 1322.7,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C23",
+      "node_id": "G4",
+      "edge_id": "F4G4",
+      "demand_kg": 40.0,
+      "tw_start_s": 381.2,
+      "tw_end_s": 1271.9,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C24",
+      "node_id": "B2",
+      "edge_id": "A2B2",
+      "demand_kg": 100.0,
+      "tw_start_s": 333.4,
+      "tw_end_s": 1114.2,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C25",
+      "node_id": "A2",
+      "edge_id": "A1A2",
+      "demand_kg": 20.0,
+      "tw_start_s": 184.7,
+      "tw_end_s": 697.4,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C26",
+      "node_id": "C2",
+      "edge_id": "B2C2",
+      "demand_kg": 60.0,
+      "tw_start_s": 448.8,
+      "tw_end_s": 1327.0,
+      "service_time_s": 20.0,
+      "release_time_s": 0.0
+    },
+    {
+      "order_id": "C27",
+      "node_id": "F3",
+      "edge_id": "E3F3",
+      "demand_kg": 80.0,
+      "tw_start_s": 448.4,
+      "tw_end_s": 1113.4,
+      "service_time_s": 20.0,
+      "release_time_s": 180.2
+    },
+    {
+      "order_id": "C28",
+      "node_id": "G0",
+      "edge_id": "F0G0",
+      "demand_kg": 20.0,
+      "tw_start_s": 567.6,
+      "tw_end_s": 1369.6,
+      "service_time_s": 20.0,
+      "release_time_s": 232.2
+    },
+    {
+      "order_id": "C29",
+      "node_id": "D2",
+      "edge_id": "C2D2",
+      "demand_kg": 20.0,
+      "tw_start_s": 796.8,
+      "tw_end_s": 1230.8,
+      "service_time_s": 20.0,
+      "release_time_s": 524.3
+    },
+    {
+      "order_id": "C30",
+      "node_id": "C6",
+      "edge_id": "B6C6",
+      "demand_kg": 60.0,
+      "tw_start_s": 910.1,
+      "tw_end_s": 1599.6,
+      "service_time_s": 20.0,
+      "release_time_s": 782.1
+    },
+    {
+      "order_id": "C31",
+      "node_id": "D5",
+      "edge_id": "C5D5",
+      "demand_kg": 60.0,
+      "tw_start_s": 467.6,
+      "tw_end_s": 966.3,
+      "service_time_s": 20.0,
+      "release_time_s": 195.0
+    },
+    {
+      "order_id": "C32",
+      "node_id": "D5",
+      "edge_id": "C5D5",
+      "demand_kg": 20.0,
+      "tw_start_s": 915.1,
+      "tw_end_s": 1513.7,
+      "service_time_s": 20.0,
+      "release_time_s": 632.2
+    },
+    {
+      "order_id": "C33",
+      "node_id": "C1",
+      "edge_id": "B1C1",
+      "demand_kg": 20.0,
+      "tw_start_s": 970.2,
+      "tw_end_s": 1754.1,
+      "service_time_s": 20.0,
+      "release_time_s": 699.6
+    },
+    {
+      "order_id": "C34",
+      "node_id": "D2",
+      "edge_id": "C2D2",
+      "demand_kg": 100.0,
+      "tw_start_s": 712.2,
+      "tw_end_s": 1503.0,
+      "service_time_s": 20.0,
+      "release_time_s": 372.9
+    },
+    {
+      "order_id": "C35",
+      "node_id": "C4",
+      "edge_id": "B4C4",
+      "demand_kg": 80.0,
+      "tw_start_s": 660.5,
+      "tw_end_s": 1242.6,
+      "service_time_s": 20.0,
+      "release_time_s": 412.1
+    },
+    {
+      "order_id": "C36",
+      "node_id": "A7",
+      "edge_id": "A6A7",
+      "demand_kg": 40.0,
+      "tw_start_s": 898.1,
+      "tw_end_s": 1347.9,
+      "service_time_s": 20.0,
+      "release_time_s": 685.4
+    },
+    {
+      "order_id": "C37",
+      "node_id": "B0",
+      "edge_id": "A0B0",
+      "demand_kg": 80.0,
+      "tw_start_s": 805.0,
+      "tw_end_s": 1643.1,
+      "service_time_s": 20.0,
+      "release_time_s": 601.1
+    },
+    {
+      "order_id": "C38",
+      "node_id": "G3",
+      "edge_id": "F3G3",
+      "demand_kg": 80.0,
+      "tw_start_s": 681.3,
+      "tw_end_s": 1114.8,
+      "service_time_s": 20.0,
+      "release_time_s": 371.4
+    },
+    {
+      "order_id": "C39",
+      "node_id": "E4",
+      "edge_id": "D4E4",
+      "demand_kg": 60.0,
+      "tw_start_s": 972.5,
+      "tw_end_s": 1458.4,
+      "service_time_s": 20.0,
+      "release_time_s": 729.0
+    },
+    {
+      "order_id": "C40",
+      "node_id": "E3",
+      "edge_id": "D3E3",
+      "demand_kg": 20.0,
+      "tw_start_s": 732.2,
+      "tw_end_s": 1581.0,
+      "service_time_s": 20.0,
+      "release_time_s": 523.6
+    }
+  ]
+}

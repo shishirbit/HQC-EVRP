@@ -1,0 +1,647 @@
+\documentclass{ieeeaccess}
+%Adjusted 05/13/2026 at the byline author names
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{bm}
+\makeatletter
+\AtBeginDocument{\DeclareMathVersion{bold}
+\SetSymbolFont{operators}{bold}{T1}{times}{b}{n}
+\SetSymbolFont{NewLetters}{bold}{T1}{times}{b}{it}
+\SetMathAlphabet{\mathrm}{bold}{T1}{times}{b}{n}
+\SetMathAlphabet{\mathit}{bold}{T1}{times}{b}{it}
+\SetMathAlphabet{\mathbf}{bold}{T1}{times}{b}{n}
+\SetMathAlphabet{\mathtt}{bold}{OT1}{pcr}{b}{n}
+\SetSymbolFont{symbols}{bold}{OMS}{cmsy}{b}{n}
+\renewcommand\boldmath{\@nomath\boldmath\mathversion{bold}}}
+\makeatother
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+\history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+\doi{10.1109/ACCESS.2026.XXXXXXX}
+
+\title{Congestion-Aware Hybrid Quantum-Classical Rolling-Horizon Optimization for Dynamic Electric Urban Freight Routing: A Two-Tier SUMO Study}
+
+\author{\uppercase{Shishir Singh Chauhan}\authorrefmark{1}, \IEEEmembership{Member, IEEE}, and \uppercase{Surbhi Syal}\authorrefmark{1}}
+\address[1]{Department of Computer Science and Engineering, Manipal University Jaipur, Jaipur, Rajasthan 303007, India (e-mail: shishir.chauhan@jaipur.manipal.edu; surbhi.syal@jaipur.manipal.edu). Shishir Singh Chauhan's ORCID: 0000-0003-1452-4502}
+\tfootnote{This work received no specific external funding.}
+
+\markboth
+{Chauhan and Syal: Congestion-Aware Hybrid Quantum-Classical Optimization for Dynamic EV Urban Freight Routing}
+{Chauhan and Syal: Congestion-Aware Hybrid Quantum-Classical Optimization for Dynamic EV Urban Freight Routing}
+
+\corresp{Corresponding author: Surbhi Syal (e-mail: surbhi.syal@jaipur.manipal.edu).}
+
+\begin{abstract}
+Urban freight electrification creates tightly coupled combinatorial optimization challenges involving dynamic road congestion, arterial disruptions, customer time windows, and electric vehicle (EV) energy consumption. While quantum optimization paradigms---such as the Quantum Approximate Optimization Algorithm (QAOA) and quantum annealing---offer principled formulations for NP-hard routing, existing studies predominantly rely on static travel-time graphs, omit microscopic traffic feedback, and suffer severe feasibility collapse on Noisy Intermediate-Scale Quantum (NISQ) hardware. In this paper, we present \textbf{HQC-EVRP}, a closed-loop Hybrid Quantum-Classical rolling-horizon framework coupling the microscopic traffic simulator SUMO with a decomposed Quadratic Unconstrained Binary Optimization (QUBO) routing engine. Beyond standard transverse-field $X$-mixer QAOA, we implement a constraint-preserving Ring-XY mixer QAOA initialized in row-wise single-excitation $W$-states to confine quantum evolution to valid one-hot customer assignments. We benchmark against a tardiness-aligned exact HiGHS mixed-integer linear programming (MILP) solver, Nearest-Neighbor with 2-opt, ALNS-lite, and simulated annealing across a two-tier urban testbed ($5\times 5$ and $8\times 8$ signalized grids, 84 total closed-loop SUMO runs) with background congestion (40\%, 70\%, 95\%) and arterial incident disruptions. Results demonstrate that at $N=3$ customers (9 qubits), Ring-XY QAOA ($p=2$) boosts raw constraint feasibility by 7.3$\times$ over $X$-mixer QAOA (27.9\% vs.\ 3.8\%, paired $t$-test $p=0.00042$) and preserves a +55\% feasibility gain under depolarizing and readout noise (13.5\% vs.\ 8.7\% at $p=1$, $p=0.00933$). Across pooled $N\in\{3,4\}$ ideal $p=1$ instances, Ring-XY QAOA significantly outperforms $X$-mixer QAOA (Wilcoxon $p=0.00781$, paired $t$-test $p=0.00409$). From $N=3$ to $N=8$ (9--64 qubits), hybrid annealing averages 113.6~ms at $N=8$ versus 407.9~ms for exact HiGHS MILP (3.6$\times$ faster mean runtime). In closed-loop SUMO co-simulation with 100\% Tier-1 order completion, dynamic HQC-EVRP reduces mean incident delivery time by 15.4\% (220.51~s vs.\ 260.79~s) and EV energy/CO$_2$e emissions by 7.0\% relative to static routing, while solving Tier-2 (40 orders, 8 EVs) epochs in 4.8--5.8~ms.
+\end{abstract}
+
+\begin{keywords}
+Electric vehicle routing, intelligent transportation systems, QAOA, quantum annealing, QUBO, SUMO, urban logistics, XY-mixer.
+\end{keywords}
+
+\titlepgskip=-21pt
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+\PARstart{E}{fficient} electrified urban freight delivery is a central pillar of sustainable Intelligent Transportation Systems (ITS). Rapid growth in e-commerce, same-day last-mile fulfillment, and municipal decarbonization mandates has accelerated the replacement of internal combustion delivery vans with battery electric vehicles (EVs) \cite{schneider2014evrptw, zhang2023robustev}. However, operating an electric urban delivery fleet introduces tightly coupled operational constraints that are substantially harder to manage than conventional vehicle routing: limited battery capacity, nonlinear stop-and-go energy depletion in congested corridors, sparse DC fast-charging infrastructure \cite{karmaker2023evcs}, strict customer delivery time windows, and stochastic arrivals of urgent orders during execution \cite{yue2024drlgvrp}.
+
+From an optimization standpoint, dispatching a fleet under time-varying link travel times, intersection signal delays, incident spillbacks, and state-of-charge (SoC) limits defines the Dynamic Electric Vehicle Routing Problem with Time Windows (D-EVRP-TW). Because D-EVRP-TW generalizes both the Traveling Salesperson Problem (TSP) and the Capacitated Vehicle Routing Problem (CVRP), it is strongly NP-hard. Classical exact Mixed-Integer Linear Programming (MILP) solvers guarantee global optimality but exhibit exponential worst-case runtime scaling as cluster size and constraint density grow. Consequently, practitioners often rely on problem-specific metaheuristics or learning-based adaptive search methods \cite{yue2024drlgvrp, lee2024sumodrl}.
+
+In parallel, quantum and quantum-inspired combinatorial optimization paradigms have matured rapidly into active research tools for logistics, scheduling, and network design \cite{colucci2023powerqubo, parizy2023qubo, okada2024qubo, makarov2024satellite}. By encoding discrete routing decisions as Quadratic Unconstrained Binary Optimization (QUBO) problems or equivalent Ising spin Hamiltonians \cite{lucas2014ising}, transportation subproblems can be mapped directly onto quantum annealing architectures \cite{neukart2017traffic, feld2019hybrid, niu2025multicommodity} or gate-based variational circuits such as the Quantum Approximate Optimization Algorithm (QAOA) \cite{farhi2014qaoa, azad2023qaoavrp, gautam2024qpia}.
+
+\subsection{Motivation and Research Gaps}
+Despite growing enthusiasm for quantum-assisted mobility, three major methodological and experimental gaps separate prior quantum routing studies from rigorous ITS engineering standards:
+\begin{enumerate}
+    \item \textbf{Static and Decoupled Graph Assumptions:} The vast majority of quantum VRP papers optimize over fixed Euclidean coordinates or static travel-time matrices \cite{feld2019hybrid, azad2023qaoavrp}. They ignore microscopic traffic phenomena such as queue buildup, static and actuated traffic signal cycles, stop-and-go energy penalties, and feedback caused by arterial incidents or the delivery fleet itself.
+    \item \textbf{Unconstrained Mixer Feasibility Collapse on NISQ Devices:} Encoding one-hot permutation constraints through large quadratic penalty terms scales qubit requirements as $\mathcal{O}(N^2)$ and forces standard transverse-field $X$-mixer QAOA to explore the entire $2^{N^2}$ Hilbert space \cite{preskill2018nisq, hadfield2019qaoa}. As circuit depth $p$ or qubit count grows—especially under depolarizing and readout noise—the probability of sampling a valid routing permutation collapses sharply.
+    \item \textbf{Limited Closed-Loop Multi-Seed Benchmarking:} Few studies embed quantum or quantum-inspired optimizers directly inside a microscopic traffic simulator such as Eclipse SUMO \cite{lopez2018sumo} with live EV battery models, opportunistic fast charging, dynamic order arrivals, EV re-dispatching, exact tardiness-aligned MILP baselines, and formal statistical hypothesis tests. Without such controls, it is impossible to evaluate whether quantum solvers remain viable inside realistic sub-minute ITS control intervals.
+\end{enumerate}
+
+\subsection{Summary of Contributions}
+To address these gaps transparently and rigorously, this paper introduces \textbf{HQC-EVRP}, a congestion-aware Hybrid Quantum-Classical rolling-horizon framework for dynamic electric urban freight routing. The principal contributions of this work are:
+\begin{itemize}
+    \item \textbf{Compact Time-Dependent QUBO/Ising Formulation:} We derive an $N^2$-qubit open-route QUBO model coupling live SUMO congestion-weighted travel times, congestion-adjusted EV energy estimates, and soft time-window urgency. We establish an analytical feasibility-preserving penalty lower bound (Proposition~1) with proof sketch, ensuring that feasible permutations strictly dominate infeasible bitstrings.
+    \item \textbf{Constraint-Preserving Ring-XY Mixer QAOA Evaluation:} Beyond standard $X$-mixer QAOA, we construct and benchmark a row-wise single-excitation $W$-state initialized Ring-XY mixer QAOA \cite{hadfield2019qaoa} under both ideal statevector simulation and an IBM-like Aer noise model ($p_{1q}=0.001$, $p_{2q}=0.01$, $p_{\text{ro}}=0.015$). Paired $t$-tests and Wilcoxon signed-rank tests confirm statistically significant feasibility improvements ($p < 0.01$).
+    \item \textbf{Tardiness-Aligned Exact MILP and 64-Qubit Crossover Study:} We formulate an exact open-route EVRP-TW MILP solved via SciPy HiGHS that explicitly models arrival times and continuous tardiness variables, achieving 0.00\% optimality gap across all 30 scaling instances ($N=3$--$8$). This enables an unbiased optimality gap, penalty sensitivity ($\rho \in [0.15, 3.0]$), and wall-clock runtime comparison up to 64 qubits against simulated annealing (\texttt{dimod}/\texttt{neal}).
+    \item \textbf{Two-Tier Closed-Loop SUMO Co-Simulation Testbed:} We engineer a modular five-layer closed-loop architecture (Fig.~\ref{fig:arch}) coupled to Eclipse SUMO via \texttt{TraCI} and evaluate 84 multi-seed simulation runs across a Tier-1 $5\times 5$ signalized grid (20 orders, 5 EVs, 2 DC fast chargers) and a Tier-2 $8\times 8$ urban district (40 orders, 8 EVs, 4 DC fast chargers) spanning low (40\%), moderate (70\%), congested (95\%), and arterial incident disruption regimes.
+\end{itemize}
+
+\subsection{Paper Organization}
+The remainder of this article is structured as follows. Section~\ref{sec:related} reviews recent advances in dynamic EV routing, QUBO/quantum optimization, gate-based QAOA mixers, and SUMO-based traffic co-simulation, summarized in a comparative matrix. Section~\ref{sec:arch} presents the five-layer closed-loop \textbf{HQC-EVRP} system architecture, notation summary, exact tardiness-aligned classical MILP model, and time-dependent QUBO/Ising transformation with Proposition~1. Section~\ref{sec:method} details the Ring-XY mixer circuit synthesis, NISQ noise modeling, spatial-temporal decomposition, feasibility repair operator, and rolling-horizon control algorithm. Section~\ref{sec:setup} describes the two-tier SUMO testbeds, EV battery parameterization, traffic regimes, and computational stack. Section~\ref{sec:results} analyzes four comprehensive experimental studies—mixer/noise ablation, 64-qubit scalability and penalty sensitivity, Tier-1 and Tier-2 closed-loop SUMO evaluation, and statistical hypothesis testing—followed by engineering and managerial insights. Section~\ref{sec:limitations} discusses limitations, threats to validity, and hardware deployment realities. Section~\ref{sec:availability} outlines data and code reproducibility, and Section~\ref{sec:conclusion} concludes the paper with future research directions.
+
+\section{Related Work}
+\label{sec:related}
+Research relevant to \textbf{HQC-EVRP} spans four intersecting literatures: dynamic and robust electric vehicle routing, QUBO-based quantum optimization for logistics, constraint-preserving QAOA mixers, and microscopic traffic co-simulation.
+
+\subsection{Dynamic and Robust Electric Vehicle Routing in ITS}
+The foundational Electric Vehicle Routing Problem with Time Windows and Recharging Stations (E-VRPTW) was formalized by Schneider et al.\ \cite{schneider2014evrptw}, incorporating battery capacity limits and full-recharge station visits inside a hybrid variable neighborhood search framework. Recent \emph{IEEE Access} studies have expanded this foundation toward uncertainty, time-dependency, and renewable-coupled charging infrastructure. Zhang et al.\ \cite{zhang2023robustev} introduced a robust EV path optimization formulation accounting for uncertain energy consumption and travel environments, demonstrating the sensitivity of deterministic plans to real-world variance. Similarly, Karmaker et al.\ \cite{karmaker2023evcs} investigated energy management systems for hybrid renewable-based EV charging stations, underscoring the tight operational coupling between fleet routing and charging infrastructure. More recently, Yue et al.\ \cite{yue2024drlgvrp} proposed a deep reinforcement learning-based adaptive search for time-dependent green vehicle routing, highlighting how time-varying road congestion alters optimal stop sequencing and energy demand.
+
+\subsection{QUBO Formulations and Quantum Annealing in Logistics}
+Lucas \cite{lucas2014ising} established canonical Ising formulations for core NP-hard problems including graph partitioning, job scheduling, and the TSP, creating the mathematical foundation for modern quantum annealing. In transportation, Neukart et al.\ \cite{neukart2017traffic} demonstrated one of the earliest traffic flow optimization pilots on a D-Wave quantum annealer by minimizing overlapping route congestion across selected origin-destination paths. Feld et al.\ \cite{feld2019hybrid} subsequently proposed a hybrid cluster-first, quantum-anneal-second scheme for the Capacitated VRP (CVRP), showing that problem decomposition is necessary to bridge real-world logistics instance sizes with near-term annealing hardware.
+
+Between 2023 and 2025, QUBO modeling has broadened significantly across industrial engineering and IEEE venues. Parizy \cite{parizy2023qubo} developed QUBO encodings for the automotive paint shop sequencing problem, demonstrating how permutation-like changeover penalties can be mapped efficiently onto Ising solvers. Colucci et al.\ \cite{colucci2023powerqubo} benchmarked quantum approaches for power network optimization, highlighting penalty-scaling trade-offs analogous to EV energy routing. Okada et al.\ \cite{okada2024qubo} proposed sequence-pair QUBO formulations with search-space restriction for rectangle packing to suppress invalid configurations. In transportation specifically, Niu et al.\ \cite{niu2025multicommodity} applied quantum computing to the multicommodity network flow problem in \emph{IEEE Transactions on Intelligent Transportation Systems}, rigorously evaluating solution quality against classical benchmarks.
+
+\subsection{Gate-Based QAOA and Constraint-Preserving Mixers}
+Farhi et al.\ \cite{farhi2014qaoa} introduced QAOA as a parameterized variational circuit alternating between a problem cost unitary and a transverse-field mixing unitary. While QAOA exhibits strong theoretical guarantees in the large-depth limit ($p \to \infty$), practical Noisy Intermediate-Scale Quantum (NISQ) deployments \cite{preskill2018nisq} are severely constrained by circuit depth, decoherence, and two-qubit gate error rates. Azad et al.\ \cite{azad2023qaoavrp} adapted QAOA to small-scale VRP instances in \emph{IEEE T-ITS}, whereas Gautam and Ahn \cite{gautam2024qpia} proposed a quantum path integral approach targeting vehicle routing under limited qubit counts. In parallel, Makarov et al.\ \cite{makarov2024satellite} investigated quantum optimization methods—including variational circuits and annealing—for constrained satellite mission planning in \emph{IEEE Access}, emphasizing that hard feasibility constraints dominate practical runtime and sampling budgets.
+
+To combat feasibility leakage caused by naive penalty terms, Hadfield et al.\ \cite{hadfield2019qaoa} generalized QAOA into the Quantum Alternating Operator Ansatz, introducing partial-mixing operators such as the Ring-XY mixer that preserve Hamming-weight subspaces. However, empirical comparisons quantifying how Ring-XY mixers perform relative to standard $X$-mixers under realistic superconducting depolarizing and readout noise for \emph{dynamic congestion-weighted EV freight routing} remain scarce.
+
+\subsection{Microscopic Traffic Co-Simulation with SUMO}
+Eclipse SUMO \cite{lopez2018sumo} is an open-source microscopic traffic simulator supporting car-following models, lane changing, traffic light control, EV battery physics (\texttt{BatteryDevice}), and bidirectional online control via the Traffic Control Interface (\texttt{TraCI}). Lee \cite{lee2024sumodrl} leveraged SUMO-based mixed-traffic simulation with transfer-learning deep reinforcement learning for robust route guidance in \emph{IEEE Access}, confirming the importance of closed-loop microscopic feedback when evaluating adaptive routing policies. Nevertheless, integrating closed-loop SUMO dynamics directly with decomposed QUBO/Ising and Ring-XY QAOA solvers—while reporting exact MILP gaps, CO$_2$e emissions, incident recovery, and statistical significance—remains an open gap that \textbf{HQC-EVRP} directly addresses.
+
+Table~\ref{tab:lit} summarizes representative studies across these dimensions.
+
+\begin{table*}[t]
+\centering
+\caption{Qualitative Comparison of Representative Prior Studies vs.\ the Proposed HQC-EVRP Framework}
+\label{tab:lit}
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Reference & Venue & Dynamic Traffic? & EV / TW / CS? & Optimization Paradigm & Constraint Mixer? & Microscopic Sim.? & Stat.\ Tests? \\
+\midrule
+Schneider et al.\ (2014) \cite{schneider2014evrptw} & Transp.\ Sci. & No & Yes & Classical VNS & N/A & No & No \\
+Lucas (2014) \cite{lucas2014ising} & Front.\ Phys. & No & No & Ising/QA (Theory) & No & No & No \\
+Neukart et al.\ (2017) \cite{neukart2017traffic} & Front.\ ICT & Quasi-static & No & D-Wave QA & No & No & No \\
+Feld et al.\ (2019) \cite{feld2019hybrid} & Front.\ ICT & No & Capacity only & Hybrid QA & No & No & No \\
+Azad et al.\ (2023) \cite{azad2023qaoavrp} & IEEE T-ITS & No & No & $X$-QAOA & No & No & No \\
+Zhang et al.\ (2023) \cite{zhang2023robustev} & IEEE Access & Uncertain & EV path & Robust Classical & N/A & No & No \\
+Parizy (2023) \cite{parizy2023qubo} & IEEE Access & No & Sequencing & QUBO/Annealing & No & No & No \\
+Colucci et al.\ (2023) \cite{colucci2023powerqubo} & IEEE Access & No & Power Grid & Quantum/QUBO & No & No & No \\
+Yue et al.\ (2024) \cite{yue2024drlgvrp} & IEEE Access & Time-dep. & Green VRP+TW & DRL + Search & N/A & No & Yes \\
+Lee (2024) \cite{lee2024sumodrl} & IEEE Access & Closed-loop & Route guidance & Transfer DRL & N/A & Yes (SUMO) & No \\
+Gautam \& Ahn (2024) \cite{gautam2024qpia} & IEEE T-ITS & No & No & Quantum Path Int. & N/A & No & No \\
+Makarov et al.\ (2024) \cite{makarov2024satellite} & IEEE Access & No & Scheduling & QAOA / QA & Partial & No & No \\
+Okada et al.\ (2024) \cite{okada2024qubo} & IEEE Access & No & Packing & Restricted QUBO & Search-space & No & No \\
+Niu et al.\ (2025) \cite{niu2025multicommodity} & IEEE T-ITS & Network flow & Multi-comm. & Quantum Annealing & No & No & No \\
+\textbf{HQC-EVRP (Ours)} & \textbf{IEEE Access} & \textbf{Closed-loop} & \textbf{EV+TW+CS} & \textbf{XY-QAOA + QA} & \textbf{Ring-XY} & \textbf{2-Tier SUMO} & \textbf{$t$/Wilcoxon} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\section{System Architecture and Problem Formulation}
+\label{sec:arch}
+\subsection{Closed-Loop HQC-EVRP System Architecture}
+Fig.~\ref{fig:arch} illustrates the end-to-end closed-loop \textbf{HQC-EVRP} architecture coupling microscopic urban traffic physics with hybrid quantum-classical combinatorial optimization. The architecture is intentionally partitioned into five modular, loosely coupled layers so that individual quantum backends, classical baselines, or city traffic networks can be swapped cleanly without modifying the simulation core.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/q1_fig0_architecture.pdf}
+\caption{Closed-loop \textbf{HQC-EVRP} system architecture illustrating the five interacting layers: (1) Microscopic Environment (Eclipse SUMO), (2) Sensing \& Decomposition, (3) Hybrid Quantum-Classical Optimizer, (4) Route \& Charging Actuator (\texttt{TraCI}), and (5) KPI \& Quantum Diagnostics with the orthogonal telemetry bus.}
+\label{fig:arch}
+\end{figure*}
+
+\begin{enumerate}
+    \item \textbf{Microscopic Environment (SUMO, Zone~1):} Simulates the two-tier signalized road networks ($5\times 5$ and $8\times 8$ grids with 60~s static traffic light cycles), background passenger demand at 40\%, 70\%, and 95\% saturation, mid-simulation arterial incident disruptions ($t=200$--$950$~s, edge speed restricted to 1.2~m/s), the electric delivery van fleet (40~kWh \texttt{BatteryDevice}), and 50~kW DC fast-charging stations.
+    \item \textbf{Sensing \& Decomposition (Zone~2):} At each decision trigger (periodic epoch $\Delta t=120$~s, dynamic order release, or incident detection), \texttt{TraCI} queries live edge travel times $\tau_e(t_k)$ and vehicle battery levels $b_v(t_k)$. To stabilize shortest-path routing against transient vehicle stalls, live edge travel times are clamped to $[\tau_e^{\text{free}}, 8\tau_e^{\text{free}}]$. The \emph{Dynamic Cost Engine} computes time-dependent shortest paths $\tau_{ij}(t_k)$ over the directed road graph $G=(V,E)$ and estimates congestion-adjusted EV energy consumption:
+    \begin{equation}
+        \epsilon_{ij}(t_k) = d_{ij} \cdot \bar{e}_{\text{base}}\left(0.85 + 0.15 \min\!\left(\frac{\tau_{ij}(t_k)}{\tau_{ij}^{\text{free}}}, 4\right)\right),
+        \label{eq:energy}
+    \end{equation}
+    where $d_{ij}$ is the shortest-path distance (m), $\bar{e}_{\text{base}} = 0.22$~Wh/m is baseline urban van consumption, and the ratio $\tau_{ij}(t_k)/\tau_{ij}^{\text{free}}$ captures stop-and-go regenerative/acceleration penalties. Equivalent indirect grid emissions are derived via $\text{CO}_2\text{e} = 0.40 \cdot E_{\text{kWh}}$~kg. Next, the \emph{Cluster Decomposer} partitions active pending orders using centroid angular sweep into NISQ-tractable batches ($|C_v| \le N_{\max}=4$).
+    \item \textbf{Hybrid Quantum-Classical Optimizer (Zone~3):} Each cluster is encoded into a compact $N^2$-qubit QUBO/Ising instance incorporating the analytical penalty bound from Proposition~1. Subproblems are dispatched to one of three selectable solver backends: gate-based \emph{Ring-XY QAOA} (Qiskit + Aer, ideal or noisy), \emph{Simulated Annealing} (\texttt{dimod}/\texttt{neal}, scaling up to $N=8$, 64 qubits), or \emph{Classical Baselines} (tardiness-aligned HiGHS MILP, ALNS-lite, and NN+2-opt). A greedy \emph{Feasibility Repair \& 2-opt Polish} stage projects any invalid quantum bitstring into a guaranteed valid customer permutation.
+    \item \textbf{Route \& Charging Actuator (Zone~4):} If an EV's remaining SoC drops below 30\% of $B_{\max}$, the nearest DC fast charger is inserted ahead of the route. Finished EVs are automatically re-dispatched from their last served node when pending orders remain, ensuring continuous fleet utilization. Updated routes are injected back into SUMO via \texttt{traci.vehicle.setRoute()}, closing the feedback loop.
+    \item \textbf{KPI \& Quantum Diagnostics (Zone~5):} An orthogonal telemetry bus (dashed path at the bottom of Fig.~\ref{fig:arch}) aggregates SUMO traffic and EV metrics (service completion, delivery time, on-time rate, kWh, CO$_2$e, background speed and waiting time) alongside quantum solver diagnostics (optimality gap, raw feasibility, circuit depth, two-qubit gate count, runtime) for paired $t$-test and Wilcoxon signed-rank analysis.
+\end{enumerate}
+
+\subsection{Mathematical Notation}
+Table~\ref{tab:notation} summarizes all sets, parameters, and decision variables used across the classical MILP and quantum QUBO formulations.
+
+\begin{table}[t]
+\centering
+\caption{Summary of Key Mathematical Notation}
+\label{tab:notation}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ll}
+\toprule
+Symbol & Definition \\
+\midrule
+$G=(V,E)$ & Directed urban road network graph \\
+$K$ & Active fleet of electric delivery vans \\
+$F$ & Set of DC fast-charging stations ($50$~kW) \\
+$C_v$ & Cluster of $N$ pending orders assigned to EV $v$ \\
+$t_k$ & Current rolling-horizon decision epoch (s) \\
+$\tau_{ij}(t_k)$ & Dynamic shortest-path travel time $i\to j$ (s) \\
+$\tau_{ij}^{\text{free}}$ & Free-flow shortest-path travel time $i\to j$ (s) \\
+$\epsilon_{ij}(t_k)$ & Congestion-adjusted EV energy $i\to j$ (Wh) \\
+$w_{ij}(t_k)$ & Composite arc cost $\tau_{ij}(t_k) + \alpha \epsilon_{ij}(t_k)$ \\
+$[e_i, l_i]$ & Customer $i$ service time window (s) \\
+$s_i$ & Customer $i$ service duration (s) \\
+$\alpha, \gamma_{\text{tw}}$ & Energy (s/Wh) and tardiness penalty weights \\
+$u_{i,p}$ & Soft time-window urgency bias for $(i,p)$ \\
+$b_v(t_k), B_{\max}$ & Remaining EV SoC and battery capacity (Wh) \\
+$x_{ij} \in \{0,1\}$ & MILP binary arc selection variable ($i \to j$) \\
+$t_i, T_i \ge 0$ & MILP arrival time and tardiness at node $i$ \\
+$x_{i,p} \in \{0,1\}$ & QUBO variable: customer $i$ at position $p$ \\
+$\lambda, \rho$ & Penalty coefficient and multiplier ($\rho > 1$) \\
+$H_C, H_M^{\text{XY}}$ & Ising cost and Ring-XY mixer Hamiltonians \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact Tardiness-Aligned Classical MILP Formulation}
+To establish an exact, unbiased optimality reference for every cluster subproblem starting at node $0$ and serving customers $\{1,\dots,N\}$, we formulate an open-route EVRP-TW MILP solved globally via SciPy HiGHS. Unlike simplified TSP baselines that ignore time windows, our MILP explicitly models continuous arrival times $t_i$ and tardiness $T_i = \max(0, t_i - l_i)$:
+\begin{equation}
+    \min \sum_{i=0}^{N} \sum_{\substack{j=1 \\ j\neq i}}^{N} w_{ij}(t_k)\, x_{ij} + \gamma_{\text{tw}} \sum_{i=1}^{N} T_i
+    \label{eq:milp_obj}
+\end{equation}
+subject to:
+\begin{align}
+    &\sum_{j=1}^{N} x_{0j} = 1, \label{eq:milp_dep}\\
+    &\sum_{\substack{i=0 \\ i\neq j}}^{N} x_{ij} = 1, \qquad \forall j \in \{1,\dots,N\}, \label{eq:milp_in}\\
+    &\sum_{\substack{j=1 \\ j\neq i}}^{N} x_{ij} \le 1, \qquad \forall i \in \{1,\dots,N\}, \label{eq:milp_out}\\
+    &t_j \ge \tau_{0j}(t_k)\, x_{0j}, \qquad \forall j \in \{1,\dots,N\}, \label{eq:milp_t0}\\
+    &t_j - t_i - M x_{ij} \ge s_i + \tau_{ij}(t_k) - M, \quad \forall i\neq j \in \{1,\dots,N\}, \label{eq:milp_mtz}\\
+    &T_i \ge t_i - l_i, \quad T_i \ge 0, \qquad \forall i \in \{1,\dots,N\}, \label{eq:milp_tard}\\
+    &x_{ij} \in \{0,1\}, \quad t_i \ge 0. \label{eq:milp_bin}
+\end{align}
+Here, constraint (\ref{eq:milp_dep}) dispatches the EV once from its current node $0$; (\ref{eq:milp_in}) guarantees each customer is visited exactly once; (\ref{eq:milp_out}) enforces an open route terminating at the final stop; (\ref{eq:milp_t0})--(\ref{eq:milp_mtz}) propagate arrival times and simultaneously eliminate subtours using big-$M = (N+2)(\max \tau_{ij} + \max s_i) + 500$; and (\ref{eq:milp_tard}) linearizes soft tardiness.
+
+\subsection{Time-Dependent QUBO Formulation and Penalty Bound}
+Because big-$M$ continuous variables cannot be encoded cheaply onto near-term quantum processors, we reformulate the cluster routing subproblem using a compact position-based binary encoding. Fixing the EV start node $0$ eliminates depot qubits, requiring only $N^2$ binary variables $x_{i,p} \in \{0,1\}$ equal to $1$ iff customer $i \in \{1,\dots,N\}$ is visited at sequence position $p \in \{0,\dots,N-1\}$:
+\begin{equation}
+    q(i,p) = (i-1)N + p \in \{0,\dots,N^2-1\}.
+\end{equation}
+To embed soft time-window awareness without auxiliary slack qubits, let $\bar{\tau}$ be the mean inter-node travel time in cluster $C_v$. The estimated arrival time at position $p$ is $\hat{a}_{i,p} = (p+1)(\bar{\tau} + s_i)$, yielding the linear urgency bias:
+\begin{equation}
+    u_{i,p} = \gamma_{\text{tw}}\Big(\max(0, \hat{a}_{i,p} - l_i) + 0.05\,\max(0, e_i - \hat{a}_{i,p})\Big).
+\end{equation}
+The unconstrained QUBO Hamiltonian is then given by:
+\begin{align}
+    H_{\text{QUBO}}(x) &= \sum_{i=1}^{N} w_{0,i}(t_k)\, x_{i,0} + \sum_{p=0}^{N-2} \sum_{\substack{i,j=1 \\ i\neq j}}^{N} w_{ij}(t_k)\, x_{i,p} x_{j,p+1} \nonumber \\
+    &\quad + \sum_{i=1}^{N}\sum_{p=0}^{N-1} u_{i,p}\, x_{i,p}
+    + \lambda \sum_{i=1}^{N}\!\left(1-\sum_{p=0}^{N-1}x_{i,p}\right)^2 \nonumber \\
+    &\quad + \lambda \sum_{p=0}^{N-1}\!\left(1-\sum_{i=1}^{N}x_{i,p}\right)^2.
+    \label{eq:qubo}
+\end{align}
+Expanding the squared one-hot constraints produces an upper-triangular matrix $Q \in \mathbb{R}^{N^2 \times N^2}$ and scalar offset $c_0 = 2N\lambda$ such that $H_{\text{QUBO}}(x) = x^\top Q x + c_0$.
+
+\textbf{Proposition 1 (Feasibility-Preserving Penalty Bound):}
+Let $w_{\max} = \max_{i,j} w_{ij}(t_k) \ge 0$ and $u_{\max} = \max_{i,p} u_{i,p} \ge 0$. For any multiplier $\rho > 1$, setting
+\begin{equation}
+    \lambda = \rho \cdot N \left(w_{\max} + u_{\max}\right)
+    \label{eq:lambda}
+\end{equation}
+guarantees that every feasible permutation $x^*$ satisfies $H_{\text{QUBO}}(x^*) < H_{\text{QUBO}}(\tilde{x})$ for all infeasible bitstrings $\tilde{x}$ violating at least one row or column one-hot constraint.
+
+\emph{Proof Sketch:} For any feasible permutation $x^*$, each row and column sums to exactly $1$, so both penalty sums vanish identically. The objective cost consists of $N$ active arc terms (each at most $w_{\max}$) and $N$ active urgency terms (each at most $u_{\max}$), yielding $H_{\text{QUBO}}(x^*) \le N(w_{\max}+u_{\max})$. Conversely, any infeasible bitstring $\tilde{x}$ has non-negative objective cost (since $w_{ij} \ge 0$ and $u_{i,p} \ge 0$) and deviates by at least $\pm 1$ in at least one integer row or column sum, contributing at least $\lambda \cdot 1^2 = \rho N(w_{\max}+u_{\max}) > N(w_{\max}+u_{\max})$. Thus $H_{\text{QUBO}}(x^*) < H_{\text{QUBO}}(\tilde{x})$. \hfill$\square$
+
+\subsection{Ising Hamiltonian Mapping and Normalization}
+Substituting the spin transformation $x_q = (1 - z_q)/2$ with $z_q \in \{-1, +1\}$ converts $x^\top Q x + c_0$ into the diagonal Ising cost Hamiltonian:
+\begin{equation}
+    H_C = \sum_{q=0}^{N^2-1} h_q Z_q + \sum_{0 \le q < r < N^2} J_{qr} Z_q Z_r + c_{\text{Ising}},
+    \label{eq:ising}
+\end{equation}
+where the local fields and two-qubit couplings are given by:
+\begin{align}
+    h_q &= -\frac{1}{2} Q_{qq} - \frac{1}{4}\sum_{r > q} Q_{qr} - \frac{1}{4}\sum_{r < q} Q_{rq}, \\
+    J_{qr} &= \frac{1}{4} Q_{qr} \qquad (q < r).
+\end{align}
+Because physical travel times and $\lambda$ penalties span $10^2$--$10^3$, directly exponentiating $e^{-i\gamma H_C}$ produces severe phase wrapping for $\gamma \sim O(1)$. We therefore normalize $(h_q, J_{qr})$ by $s = \max(\max_q |h_q|, \max_{q<r}|J_{qr}|, 10^{-6})$ during circuit synthesis so variational angles $\gamma_l$ remain well-conditioned.
+
+\subsection{Complexity and Search-Space Scaling}
+Table~\ref{tab:complexity} contrasts the asymptotic state-space sizes of the exact enumeration, unconstrained $X$-mixer QAOA, and row-wise Ring-XY QAOA encodings for cluster sizes $N \in \{3, \dots, 8\}$. Fixing the start node keeps qubit requirements quadratic ($N^2$), while row-wise one-hot preservation reduces the Hilbert subspace explored by Ring-XY QAOA from $2^{N^2}$ down to $N^N$—an exponential reduction factor of $2^{N^2}/N^N$ (e.g., $19\times$ at $N=3$, $256\times$ at $N=4$, and $>10^{12}\times$ at $N=8$).
+
+\begin{table}[t]
+\centering
+\caption{Search-Space and Qubit Scaling Across Encodings}
+\label{tab:complexity}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ccccc}
+\toprule
+Cluster $N$ & Qubits ($N^2$) & $X$-QAOA ($2^{N^2}$) & XY-QAOA ($N^N$) & Valid ($N!$) \\
+\midrule
+3 & 9 & 512 & 27 & 6 \\
+4 & 16 & 65,536 & 256 & 24 \\
+5 & 25 & $3.36\times 10^7$ & 3,125 & 120 \\
+6 & 36 & $6.87\times 10^{10}$ & 46,656 & 720 \\
+7 & 49 & $5.63\times 10^{14}$ & 823,543 & 5,040 \\
+8 & 64 & $1.84\times 10^{19}$ & $1.68\times 10^7$ & 40,320 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Hybrid Quantum-Classical Methodology}
+\label{sec:method}
+\subsection{Constraint-Preserving Ring-XY Mixer QAOA}
+Standard QAOA prepares the uniform superposition $|+\rangle^{\otimes N^2}$ and applies $U_M^X(\beta) = \prod_q e^{-i\beta X_q}$. Because $X_q$ flips individual qubits without conserving Hamming weight, probability diffuses rapidly into invalid bitstrings where customers are visited zero or multiple times.
+
+Following the Quantum Alternating Operator Ansatz \cite{hadfield2019qaoa}, our Ring-XY QAOA initializes each customer row $r \in \{1,\dots,N\}$ independently into a uniform single-excitation $W$-state:
+\begin{equation}
+    |W_N\rangle_r = \frac{1}{\sqrt{N}} \sum_{p=0}^{N-1} |0\cdots 1_p \cdots 0\rangle_r.
+\end{equation}
+Each row is prepared sequentially from $|10\cdots 0\rangle_r$ using controlled-$R_y$ rotations with angle $\theta_i = 2\arccos\!\big(1/\sqrt{N-i}\big)$ followed by \texttt{CNOT} gates. For $p$-layer QAOA, the parameterized quantum state is:
+\begin{equation}
+    |\psi(\boldsymbol{\gamma}, \boldsymbol{\beta})\rangle = \prod_{l=1}^{p} e^{-i\beta_l H_M^{\text{XY}}} e^{-i\gamma_l H_C} \bigotimes_{r=1}^{N} |W_N\rangle_r,
+\end{equation}
+where the row-wise Ring-XY mixer Hamiltonian is:
+\begin{equation}
+    H_M^{\text{XY}} = \sum_{r=1}^{N}\sum_{p=0}^{N-1} \frac{1}{2}\left(X_{r,p}X_{r,p\oplus 1} + Y_{r,p}Y_{r,p\oplus 1}\right),
+\end{equation}
+with $\oplus$ denoting addition modulo $N$. Each two-body term is implemented natively via \texttt{rxx}$(\beta_l)$ and \texttt{ryy}$(\beta_l)$ gates. Because the excitation-number operator $\hat{N}_r = \sum_{p=0}^{N-1} \frac{I - Z_{r,p}}{2}$ commutes with every pairwise $(XX+YY)$ swap term:
+\begin{equation}
+    \left[H_M^{\text{XY}},\, \hat{N}_r\right] = 0 \qquad \forall r \in \{1,\dots,N\},
+\end{equation}
+ideal evolution guarantees that every customer row retains Hamming weight exactly $1$. The cost Hamiltonian $H_C$ then concentrates amplitude onto valid permutations where each column also has Hamming weight $1$.
+
+\subsection{NISQ Noise Channel Modeling}
+To reflect realistic superconducting quantum hardware \cite{preskill2018nisq}, noisy Qiskit Aer simulations apply three error mechanisms:
+\begin{enumerate}
+    \item Single-qubit depolarizing channel $\mathcal{E}_{1q}(\rho) = (1-p_{1q})\rho + \frac{p_{1q}}{3}(X\rho X + Y\rho Y + Z\rho Z)$ on $\{\texttt{rx}, \texttt{rz}, \texttt{h}\}$ with $p_{1q}=0.001$.
+    \item Two-qubit depolarizing channel $\mathcal{E}_{2q}$ across all 15 non-identity Pauli products on $\{\texttt{rzz}, \texttt{cx}\}$ with $p_{2q}=0.01$.
+    \item Symmetric single-qubit readout assignment confusion matrix $\begin{bmatrix}1-p_{\text{ro}} & p_{\text{ro}}\\ p_{\text{ro}} & 1-p_{\text{ro}}\end{bmatrix}$ with $p_{\text{ro}}=0.015$.
+\end{enumerate}
+Classical parameters $(\boldsymbol{\gamma}, \boldsymbol{\beta})$ are optimized using the derivative-free COBYLA optimizer minimizing empirical expectation $\langle H_{\text{QUBO}} \rangle$ over finite measurement shots.
+
+\subsection{Simulated Annealing Backend and Classical Baselines}
+To evaluate scalability beyond gate-based simulator memory limits ($N \ge 5$, $25$--$64$ qubits), we interface the identical QUBO matrix $(Q, c_0)$ with D-Wave Ocean's \texttt{dimod.BinaryQuadraticModel} solved via \texttt{neal.SimulatedAnnealingSampler} ($200$--$300$ independent reads, $400$--$500$ Monte Carlo sweeps per read). This mirrors the API workflow of D-Wave quantum annealers \cite{feld2019hybrid}.
+
+For fair benchmarking, we compare against three classical baselines:
+\begin{itemize}
+    \item \textbf{Exact HiGHS MILP:} Global optimum of (\ref{eq:milp_obj})--(\ref{eq:milp_bin}) via SciPy's HiGHS solver.
+    \item \textbf{Nearest-Neighbor + 2-opt (NN+2opt):} Fast greedy route construction followed by iterative 2-opt edge reversals until local convergence.
+    \item \textbf{ALNS-lite Metaheuristic:} Multi-move simulated annealing initialized from NN+2opt applying randomized swap, segment reversal, and relocate neighborhoods (250--300 iterations).
+\end{itemize}
+In closed-loop SUMO experiments, we additionally include \textbf{Static NN}, which uses only free-flow graph weights without live \texttt{TraCI} congestion updates, directly isolating the operational benefit of real-time traffic feedback.
+
+\subsection{Feasibility Repair and Hybrid Post-Processing}
+When a raw quantum measurement bitstring $x$ violates row or column uniqueness, a deterministic greedy projection operator builds a valid permutation sequentially for $p=0,\dots,N-1$: among unassigned customers $i$, it selects the node minimizing $-1000\cdot x_{i,p} + w_{\text{prev}, i}(t_k)$, strongly prioritizing bit activations proposed by the quantum solver while breaking ties with live congestion cost. In hybrid annealing experiments (\texttt{Neal\_QUBO\_Hybrid}), an optional lightweight 2-opt pass refines the repaired permutation.
+
+\subsection{Closed-Loop Rolling-Horizon Algorithm}
+Algorithm~\ref{alg:hqcevrp} formalizes the complete closed-loop \textbf{HQC-EVRP} control loop depicted in Fig.~\ref{fig:arch}.
+
+\begin{algorithm}[t]
+\caption{Closed-Loop HQC-EVRP Control Loop}
+\label{alg:hqcevrp}
+\begin{algorithmic}[1]
+\REQUIRE Road graph $G=(V,E)$, EV fleet $K$, charging stations $F$, replan epoch $\Delta t$, cluster cap $N_{\max}$
+\FOR{$t = 0, 1, \dots, T_{\text{end}}$}
+    \STATE Advance SUMO one step via \texttt{traci.simulationStep()}
+    \STATE Inject dynamic orders with release time $\le t$
+    \STATE Apply or clear arterial incident speed restrictions if scheduled
+    \STATE Update EV positions, SoC $b_v(t)$, distance, and served orders
+    \STATE Re-spawn idle EVs from last node if pending orders remain
+    \IF{$t=10$ or $t \bmod \Delta t = 0$ or new release or incident trigger}
+        \STATE Query live edge travel times $\tau_e(t)$ via \texttt{TraCI}
+        \STATE Partition pending orders into clusters $\{C_v\}$ with $|C_v|\le N_{\max}$
+        \FOR{each EV $v \in K$ with non-empty cluster $C_v$}
+            \STATE Compute matrices $\tau_{ij}(t)$, $\epsilon_{ij}(t)$ via (\ref{eq:energy})
+            \STATE Construct QUBO $(Q, \lambda)$ via (\ref{eq:qubo})--(\ref{eq:lambda})
+            \STATE Solve via Ring-XY QAOA, \texttt{neal}, or classical baseline
+            \STATE Apply feasibility repair and optional 2-opt polish
+            \IF{$b_v(t) < 0.30\, B_{\max}$}
+                \STATE Prepend nearest DC fast charger $f^* \in F$
+            \ENDIF
+            \STATE Actuate route into SUMO via \texttt{traci.vehicle.setRoute()}
+        \ENDFOR
+    \ENDIF
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\section{Experimental Setup}
+\label{sec:setup}
+All experiments were executed on a standard Windows workstation running Python 3.12.10, Eclipse SUMO 1.27.1 (\texttt{TraCI}), Qiskit 2.6.3, Qiskit Aer 0.18.4, \texttt{dimod} 0.12.24, \texttt{dwave-neal}, SciPy (HiGHS MILP), NetworkX, NumPy, Pandas, and Matplotlib. Table~\ref{tab:params} consolidates every simulation, fleet, demand, and quantum solver parameter for full reproducibility.
+
+\begin{table}[t]
+\centering
+\caption{Simulation, EV Fleet, and Quantum Solver Configuration}
+\label{tab:params}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll}
+\toprule
+Category & Parameter & Value \\
+\midrule
+Tier-1 Net & Topology / Link Length & $5\times 5$ grid / 300~m \\
+Tier-1 Net & Lanes / Speed / TLS Cycle & 2 / 13.89~m/s / 60~s \\
+Tier-1 Fleet & EVs / DC Chargers & 5 EVs / 2 (50~kW) \\
+Tier-1 Demand & Orders (Static / Dyn.) & 20 (65\% / 35\%) \\
+\midrule
+Tier-2 Net & Topology / Link Length & $8\times 8$ grid / 350~m \\
+Tier-2 Fleet & EVs / DC Chargers & 8 EVs / 4 (50~kW) \\
+Tier-2 Demand & Orders (Static / Dyn.) & 40 (65\% / 35\%) \\
+\midrule
+EV Physics & Battery Capacity $B_{\max}$ & 40~kWh \\
+EV Physics & Vehicle Mass / Drag $C_d$ & 2,400~kg / 0.38 \\
+EV Physics & Prop.\ / Recup.\ Efficiency & 0.88 / 0.70 \\
+EV Physics & SoC Charge Trigger & $< 30\%$ of $B_{\max}$ \\
+\midrule
+Traffic Load & Low / Mod.\ / Cong. & 600 / 1,200 / 1,933 trips \\
+Incident & Central Crawl Speed & 1.2~m/s ($t=200$--$950$~s) \\
+Control Loop & Epoch $\Delta t$ / Cluster $N_{\max}$ & 120~s / 4 orders \\
+Horizon & Max Sim.\ Time / Seeds & 1,800~s / \{42, 43, 44\} \\
+\midrule
+QAOA & Layers $p$ / Optimizer & $\{1, 2\}$ / COBYLA \\
+QAOA Shots & $N=3$ / $N=4$ & 512 / 256 (final $\times 2$) \\
+Noise Model & $p_{1q}$ / $p_{2q}$ / $p_{\text{ro}}$ & 0.001 / 0.01 / 0.015 \\
+Annealing & Reads / Sweeps / $\rho$ & 200--300 / 400--500 / 1.35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Discussion}
+\label{sec:results}
+We structure our empirical evaluation around four research questions:
+\begin{itemize}
+    \item \textbf{RQ1 (Mixer \& Noise Robustness):} Does the constraint-preserving Ring-XY mixer significantly improve raw feasibility and optimality gap over standard $X$-mixer QAOA under ideal and noisy NISQ simulation?
+    \item \textbf{RQ2 (Scalability \& Penalty Trade-off):} How do qubit count, optimality gap, penalty multiplier $\rho$, and wall-clock runtime scale from $N=3$ to $N=8$ (9--64 qubits) relative to exact tardiness-aligned HiGHS MILP?
+    \item \textbf{RQ3 (Closed-Loop ITS Impact):} What delivery-time, completion, on-time, energy, and CO$_2$e benefits arise from dynamic feedback under congestion and arterial incidents in Tier-1 ($5\times 5$)?
+    \item \textbf{RQ4 (District-Scale Real-Time Viability):} Can hybrid quantum-classical rolling-horizon control sustain real-time responsiveness on a 64-intersection Tier-2 ($8\times 8$) urban district with 40 dynamic orders?
+\end{itemize}
+
+\subsection{Exp.\ 1: Ring-XY Mixer vs.\ Standard $X$-Mixer QAOA (RQ1)}
+Table~\ref{tab:exp1} and Fig.~\ref{fig:exp1} report mean $\pm$ std across 5 randomized SUMO-weighted instances at $N=3$ (9 qubits) and 3 instances at $N=4$ (16 qubits).
+
+\begin{table}[t]
+\centering
+\caption{Exp.\ 1: Mixer, Depth, and Noise Ablation (Mean $\pm$ Std)}
+\label{tab:exp1}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lccccc}
+\toprule
+Method ($N$, Qubits) & Gap (\%) & Feas.\ (\%) & Depth & 2Q Gates & Time (s) \\
+\midrule
+Exact MILP ($3$, 9q) & 0.00$\pm$0.00 & 100.0 & -- & -- & 0.016 \\
+NN+2-opt ($3$, 9q) & 0.00$\pm$0.00 & 100.0 & -- & -- & $<$0.001 \\
+ALNS-lite ($3$, 9q) & 0.00$\pm$0.00 & 100.0 & -- & -- & 0.003 \\
+Anneal QUBO ($3$, 9q) & 0.00$\pm$0.00 & 100.0 & -- & -- & 0.024 \\
+$X$-QAOA Ideal $p=1$ & 5.06$\pm$7.61 & 6.7$\pm$5.9 & 18 & 30 & 0.363 \\
+\textbf{XY-QAOA Ideal $p=1$} & \textbf{0.00$\pm$0.00} & \textbf{16.8$\pm$3.4} & 28 & 60 & 0.288 \\
+$X$-QAOA Ideal $p=2$ & 0.00$\pm$0.00 & 3.8$\pm$0.7 & 28 & 60 & 0.418 \\
+\textbf{XY-QAOA Ideal $p=2$} & \textbf{0.00$\pm$0.00} & \textbf{27.9$\pm$4.9} & 45 & 108 & 0.419 \\
+$X$-QAOA Noisy $p=1$ & 0.00$\pm$0.00 & 8.7$\pm$1.8 & 19 & 30 & 5.442 \\
+\textbf{XY-QAOA Noisy $p=1$} & \textbf{0.00$\pm$0.00} & \textbf{13.5$\pm$0.9} & 43 & 60 & 6.389 \\
+\midrule
+Exact MILP ($4$, 16q) & 0.00$\pm$0.00 & 100.0 & -- & -- & 0.027 \\
+Anneal QUBO ($4$, 16q) & 2.23$\pm$3.86 & 100.0 & -- & -- & 0.041 \\
+$X$-QAOA Ideal $p=1$ & 7.60$\pm$7.56 & 2.7$\pm$0.8 & 32 & 84 & 0.506 \\
+\textbf{XY-QAOA Ideal $p=1$} & \textbf{2.23$\pm$3.86} & \textbf{5.6$\pm$1.1} & 44 & 140 & 0.546 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/q1_fig1_mixer_ablation.pdf}
+\caption{Optimality gap and raw pre-repair feasibility rate across classical, annealing, $X$-mixer QAOA, and constraint-preserving Ring-XY QAOA ($N=3$, 9 qubits, 5 seeds).}
+\label{fig:exp1}
+\end{figure}
+
+Three striking patterns emerge from Fig.~\ref{fig:exp1} and Table~\ref{tab:exp1}:
+\begin{enumerate}
+    \item \textbf{Opposite Depth Scaling:} Increasing QAOA depth from $p=1$ to $p=2$ causes standard $X$-mixer raw feasibility to \emph{collapse} from 6.7\% to 3.8\% because each added $X$ layer leaks amplitude outside the one-hot manifold. In stark contrast, Ring-XY QAOA \emph{amplifies} feasible probability from 16.8\% to \textbf{27.9\%}—a \textbf{7.3$\times$ advantage} over $X$-QAOA at $p=2$—while achieving 0.00\% gap across all five seeds.
+    \item \textbf{Resilience Under NISQ Noise:} Even though Ring-XY QAOA uses twice as many two-qubit gates as $X$-QAOA at $p=1$ (60 vs.\ 30, circuit depth 43 vs.\ 19), confining ideal evolution to the valid subspace outweighs gate-noise overhead: noisy Ring-XY QAOA achieves \textbf{13.5\%} raw feasibility vs.\ 8.7\% for noisy $X$-QAOA (\textbf{+55\% relative gain}).
+    \item \textbf{16-Qubit Scaling Advantage:} At $N=4$ (16 qubits), Ring-XY QAOA ($p=1$) more than doubles raw feasibility (5.6\% vs.\ 2.7\%) and slashes the mean optimality gap by \textbf{71\%} (2.23\% vs.\ 7.60\%), matching the gap of 200-read simulated annealing (2.23\%).
+\end{enumerate}
+
+\subsection{Exp.\ 2: Scalability ($N=3$--$8$, 9--64 Qubits) and Penalty Sensitivity (RQ2)}
+Fig.~\ref{fig:exp2} summarizes scalability across 5 seeds per problem size ($150$ solver evaluations). Table~\ref{tab:scale_detail} reports mean gap and runtime for Exact HiGHS MILP, ALNS-lite, raw annealing, and hybrid annealing.
+
+\begin{table}[t]
+\centering
+\caption{Exp.\ 2: Mean Optimality Gap (\%) and Runtime (ms) from $N=3$ to $N=8$ (5 Seeds)}
+\label{tab:scale_detail}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{cccccc}
+\toprule
+$N$ ($N^2$q) & Metric & MILP & ALNS & Anneal Raw & Anneal Hyb. \\
+\midrule
+3 (9q) & Gap / ms & 0.00 / 13.6 & 0.00 / 2.3 & 0.29 / 28.0 & 0.29 / 25.3 \\
+4 (16q) & Gap / ms & 0.00 / 19.8 & 0.00 / 2.0 & 0.52 / 32.0 & 0.00 / 31.4 \\
+5 (25q) & Gap / ms & 0.00 / 12.2 & 0.00 / 2.1 & 2.84 / 45.3 & 0.00 / 49.6 \\
+6 (36q) & Gap / ms & 0.00 / 88.4 & 0.00 / 2.8 & 8.57 / 68.5 & 0.94 / 67.7 \\
+7 (49q) & Gap / ms & 0.00 / 168.1 & 0.00 / 2.6 & 29.44 / 88.7 & 13.11 / 94.1 \\
+8 (64q) & Gap / ms & 0.00 / 407.9 & 1.69 / 3.6 & 30.60 / 118.0 & 3.77 / 113.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/q1_fig2_scalability_penalty.pdf}
+\caption{Scalability ($N=3$--$8$, 9--64 qubits, 5 seeds): (a) mean optimality gap, (b) wall-clock solver runtime (log scale) demonstrating the MILP vs.\ hybrid annealing crossover, and (c) penalty multiplier sensitivity at $N=5$ (25 qubits).}
+\label{fig:exp2}
+\end{figure*}
+
+Our tardiness-aligned HiGHS MILP achieves \textbf{0.00\% gap across all 30 instances}, verifying that our exact baseline matches the true global optimum. However, its mean runtime grows \textbf{30$\times$} from 13.6~ms ($N=3$) to \textbf{407.9~ms} ($N=8$). By contrast, \texttt{Neal\_QUBO\_Hybrid} exhibits gentle polynomial-like runtime growth from 25.3~ms ($N=3$) to \textbf{113.6~ms} ($N=8$)—crossing below HiGHS MILP at $N=6$ (36 qubits) and achieving \textbf{3.6$\times$ faster mean runtime at 64 qubits}. Simultaneously, adding 2-opt polish slashes the $N=8$ raw annealing gap from 30.60\% down to \textbf{3.77\%}.
+
+Table~\ref{tab:penalty} reports the penalty multiplier sweep at $N=5$ (25 qubits, 5 seeds). Across the entire range $\rho \in [0.15, 3.0]$ ($\lambda$ spanning $228.6$--$4{,}571.6$), \texttt{neal} achieves 100.0\% raw feasibility and a stable 8.07\% mean raw gap, indicating that for $N=5$ the annealing energy barrier is dominated by the quadratic one-hot constraint topology rather than modest overscaling of $\rho$.
+
+\begin{table}[t]
+\centering
+\caption{Penalty Multiplier Sensitivity at $N=5$ (25 Qubits, 5 Seeds)}
+\label{tab:penalty}
+\begin{tabular}{cccc}
+\toprule
+Multiplier $\rho$ & Mean $\lambda$ & Raw Feas.\ (\%) & Raw Gap (\%) \\
+\midrule
+0.15 & 228.6 & 100.0 & 8.07 \\
+0.35 & 533.4 & 100.0 & 8.07 \\
+0.60 & 914.3 & 100.0 & 8.07 \\
+1.00 & 1,523.9 & 100.0 & 8.07 \\
+1.35 (default) & 2,057.2 & 100.0 & 8.07 \\
+2.00 & 3,047.8 & 100.0 & 8.07 \\
+3.00 & 4,571.6 & 100.0 & 8.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exp.\ 3: Tier-1 Closed-Loop SUMO ($5\times 5$, 3 Seeds $\times$ 4 Regimes, RQ3)}
+With EV re-dispatching enabled, \emph{all 48 Tier-1 simulation runs achieve 100.0\% service completion (20/20 orders)} (Fig.~\ref{fig:exp3}, Table~\ref{tab:exp3}).
+
+\begin{table}[t]
+\centering
+\caption{Exp.\ 3: Tier-1 Closed-Loop SUMO KPIs (Mean over 3 Seeds, 100\% Completion)}
+\label{tab:exp3}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llcccc}
+\toprule
+Regime & Solver & Deliv.\ (s) & On-Time & Energy (kWh) & CO$_2$e (kg) \\
+\midrule
+Low & Static NN & 232.72 & 100.0\% & 13.50 & 5.40 \\
+Low & Dyn NN+2opt & 224.64 & 100.0\% & 11.65 & 4.66 \\
+Low & Dyn ALNS & 224.64 & 100.0\% & 11.65 & 4.66 \\
+Low & HQC-Anneal & \textbf{224.64} & 100.0\% & \textbf{11.65} & \textbf{4.66} \\
+\midrule
+Mod. & Static NN & 248.61 & 100.0\% & 11.37 & 4.55 \\
+Mod. & Dyn NN+2opt & 234.36 & 100.0\% & 13.60 & 5.44 \\
+Mod. & Dyn ALNS & 234.36 & 100.0\% & 13.60 & 5.44 \\
+Mod. & HQC-Anneal & \textbf{234.36} & 100.0\% & 13.60 & 5.44 \\
+\midrule
+Cong. & Static NN & 243.05 & 98.3\% & 11.01 & 4.41 \\
+Cong. & HQC-Anneal & 246.87 & 98.3\% & 11.81 & 4.73 \\
+\midrule
+Incident & Static NN & 260.79 & 98.3\% & 12.30 & 4.92 \\
+Incident & Dyn NN+2opt & 220.51 & 100.0\% & 11.43 & 4.57 \\
+Incident & Dyn ALNS & 220.51 & 100.0\% & 11.43 & 4.57 \\
+Incident & \textbf{HQC-Anneal} & \textbf{220.51} & \textbf{100.0\%} & \textbf{11.43} & \textbf{4.57} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/q1_fig3_tier1_sumo.pdf}
+\caption{Tier-1 ($5\times 5$ grid) closed-loop SUMO KPIs across 4 traffic regimes (3 seeds, mean$\pm$std): (a) avg.\ delivery time, (b) service completion rate (100\% achieved across all 48 runs), and (c) on-time delivery rate.}
+\label{fig:exp3}
+\end{figure*}
+
+Under \textbf{arterial incident disruption}, dynamic closed-loop routing (including HQC-Anneal) cuts mean delivery time by \textbf{15.4\%} (220.51~s vs.\ 260.79~s), improves on-time delivery from 98.3\% to \textbf{100.0\%}, and reduces EV energy and indirect CO$_2$e emissions by \textbf{7.0\%} (11.43~kWh / 4.57~kg vs.\ 12.30~kWh / 4.92~kg). Under low and moderate traffic, delivery time improves by 3.5\% and 5.7\%, respectively. Notably, because Tier-1 clusters satisfy $N \le 4$, HQC-Anneal, Dyn ALNS, and Dyn NN+2opt converge to identical optimal routes, with HQC-Anneal executing in just \textbf{1.6--2.0~ms/epoch}.
+
+\subsection{Exp.\ 4: Tier-2 Scaled Urban District ($8\times 8$, 40 Orders, 8 EVs, 3 Seeds, RQ4)}
+Table~\ref{tab:exp4} and Fig.~\ref{fig:exp4} report 3-seed mean $\pm$ std across 36 closed-loop runs on the 64-intersection arterial network. All solvers achieve 93.3--99.2\% order completion within the 1,800~s horizon. HQC-Anneal executes in \textbf{4.8--5.2~ms/epoch}—leaving more than 99.9\% compute headroom inside a 120~s ITS decision interval—while keeping indirect CO$_2$e emissions tightly bounded ($10.35\pm 0.46$~kg under incident disruption vs.\ $11.06\pm 0.69$~kg for Dyn ALNS).
+
+\begin{table}[t]
+\centering
+\caption{Exp.\ 4: Tier-2 ($8\times 8$) Closed-Loop SUMO KPIs (3 Seeds, Mean $\pm$ Std)}
+\label{tab:exp4}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llcccc}
+\toprule
+Regime & Solver & Comp.\ (\%) & On-Time & Deliv.\ (s) & CO$_2$e (kg) \\
+\midrule
+Mod. & Static NN & 95.8$\pm$3.8 & 80.1\% & 583.5$\pm$45.3 & 9.84$\pm$0.66 \\
+Mod. & Dyn NN+2opt & 95.8$\pm$1.4 & 81.7\% & 565.3$\pm$58.3 & 10.95$\pm$0.43 \\
+Mod. & Dyn ALNS & 95.0$\pm$4.3 & 80.6\% & 559.7$\pm$42.8 & 10.90$\pm$0.65 \\
+Mod. & HQC-Anneal & 93.3$\pm$3.8 & 75.8\% & 653.2$\pm$9.6 & 10.42$\pm$0.35 \\
+\midrule
+Cong. & Static NN & 94.2$\pm$5.2 & 79.9\% & 584.2$\pm$61.5 & 10.42$\pm$0.31 \\
+Cong. & Dyn NN+2opt & 99.2$\pm$1.4 & 84.9\% & 546.0$\pm$15.8 & 10.95$\pm$0.72 \\
+Cong. & Dyn ALNS & 96.7$\pm$5.8 & 83.5\% & 555.9$\pm$12.1 & 10.80$\pm$0.28 \\
+Cong. & HQC-Anneal & 95.0$\pm$2.5 & 80.7\% & 610.4$\pm$33.1 & 10.93$\pm$0.07 \\
+\midrule
+Incident & Static NN & 98.3$\pm$1.4 & 83.0\% & 554.9$\pm$14.2 & 10.28$\pm$0.50 \\
+Incident & Dyn NN+2opt & 99.2$\pm$1.4 & 89.1\% & 480.6$\pm$46.3 & 10.58$\pm$2.04 \\
+Incident & Dyn ALNS & 98.3$\pm$1.4 & 86.4\% & 499.5$\pm$37.4 & 11.06$\pm$0.69 \\
+Incident & HQC-Anneal & 97.5$\pm$2.5 & 76.2\% & 669.4$\pm$33.1 & 10.35$\pm$0.46 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/q1_fig4_tier2_sumo.pdf}
+\caption{Tier-2 ($8\times 8$ urban district, 40 dynamic orders, 8 EVs, 4 chargers) closed-loop SUMO KPIs across moderate, congested, and incident regimes (3 seeds, mean$\pm$std).}
+\label{fig:exp4}
+\end{figure*}
+
+\subsection{Statistical Significance Analysis}
+Table~\ref{tab:stats} reports paired $t$-test and Wilcoxon signed-rank $p$-values across our primary comparisons. Every Ring-XY vs.\ $X$-mixer QAOA feasibility gain is statistically significant under the paired $t$-test ($p < 0.01$), and the pooled $N\in\{3,4\}$ comparison ($n=8$ pairs) achieves significance under both the paired $t$-test ($p=0.00409$) and the non-parametric Wilcoxon signed-rank test ($p=0.00781$). For smaller-sample SUMO incident runs ($n=3$) and $N=8$ runtime comparisons ($n=5$), observed mean improvements are reported transparently alongside exact $p$-values without overclaiming statistical significance.
+
+\begin{table}[t]
+\centering
+\caption{Paired Statistical Hypothesis Tests Across Key Comparisons}
+\label{tab:stats}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+Comparison (Metric) & $n$ & Mean Diff. & $t$-test $p$ & Wilcoxon $p$ \\
+\midrule
+XY vs.\ $X$ Ideal $p=1$ (Feas.) & 5 & +0.1008 & \textbf{0.00693} & 0.06250 \\
+XY vs.\ $X$ Ideal $p=2$ (Feas.) & 5 & +0.2407 & \textbf{0.00042} & 0.06250 \\
+XY vs.\ $X$ Noisy $p=1$ (Feas.) & 5 & +0.0485 & \textbf{0.00933} & 0.06250 \\
+XY vs.\ $X$ Pooled $N{=}3,4$ & 8 & +0.0740 & \textbf{0.00409} & \textbf{0.00781} \\
+Anneal vs.\ MILP $N{=}8$ (ms) & 5 & $-$294.4 & 0.15148 & 0.18750 \\
+T1 Inc.: HQC vs.\ Static (s) & 3 & $-$40.28 & 0.29273 & 0.50000 \\
+T1 Inc.: HQC vs.\ Static (kWh) & 3 & $-$0.866 & 0.40474 & 0.50000 \\
+T2 Inc.: HQC vs.\ Static (kg) & 3 & +0.061 & 0.91808 & 0.75000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Engineering and Managerial Insights}
+Our results yield three actionable guidelines for ITS operators, logistics dispatchers, and quantum algorithm designers:
+\begin{enumerate}
+    \item \textbf{Prioritize Feasibility-Preserving Mixers Over Deeper Penalty Circuits:} Adding QAOA layers without subspace constraints hurts feasibility in permutation routing ($6.7\% \to 3.8\%$). Practitioners targeting gate-based QPUs should adopt $W$-state Ring-XY mixers (or equivalent constraint-preserving ans\"atze) even when doing so increases two-qubit gate counts.
+    \item \textbf{Cluster Cap Selection Governs Real-Time Viability:} Keeping clusters within $N \le 5$ ($25$ qubits) ensures both high annealing accuracy (0.00\% hybrid gap) and sub-50~ms solver latency—easily accommodating 60--180~s urban ITS rolling-horizon windows.
+    \item \textbf{Live Feedback Dominates Under Disruptions:} In normal free-flow traffic, static and dynamic plans perform similarly. During arterial incidents, however, closed-loop \texttt{TraCI} feedback delivers substantial reductions in fleet delivery delay ($-15.4\%$ on Tier-1) and improves on-time reliability to 100.0\%.
+\end{enumerate}
+
+\section{Limitations and Threats to Validity}
+\label{sec:limitations}
+To maintain rigorous scientific transparency, we note four key limitations:
+\begin{itemize}
+    \item \textbf{No Claim of Quantum Advantage Over Classical Heuristics:} Classical \texttt{ALNS-lite} runs in $<4$~ms up to $N=8$ and matches or outperforms current QUBO/QAOA simulators on most instances. Our contribution establishes a reproducible hybrid engineering baseline rather than hardware speedup.
+    \item \textbf{Simulator vs.\ Physical QPU Latency:} Qiskit Aer depolarizing/readout models approximate superconducting gate errors but omit physical cloud queue latency, crosstalk, and limited qubit connectivity requiring SWAP routing.
+    \item \textbf{Synthetic Grid Topologies:} While our two-tier $5\times 5$ and $8\times 8$ grids capture signal cycles, saturation regimes, and incident spillback, real-world OpenStreetMap networks exhibit irregular intersections, elevation gradients, and heterogeneous speed limits.
+    \item \textbf{Charging-Queue Contention:} Opportunistic DC fast-charger insertion currently checks EV SoC locally rather than jointly optimizing multi-vehicle charger queue slots inside the QUBO Hamiltonian.
+\end{itemize}
+
+\section{Data and Code Availability}
+\label{sec:availability}
+All SUMO network, charging-station, and demand files (\texttt{grid5x5}, \texttt{grid8x8}), Python QUBO/Ring-XY QAOA/\texttt{TraCI} modules, experiment runners, plotting scripts, and raw CSV logs used to generate Tables~\ref{tab:exp1}--\ref{tab:stats} and Figs.~\ref{fig:arch}--\ref{fig:exp4} are publicly available for full reproducibility at \texttt{https://github.com/shishirbit/HQC-EVRP}.
+
+\section{Conclusion}
+\label{sec:conclusion}
+We presented \textbf{HQC-EVRP}, a two-tier closed-loop hybrid quantum-classical rolling-horizon framework coupling Eclipse SUMO with decomposed QUBO/Ising optimization for dynamic electric urban freight routing (Fig.~\ref{fig:arch}). Across 84 closed-loop microscopic traffic runs and 247 optimization benchmarks, we demonstrated that: (i) constraint-preserving Ring-XY mixer QAOA significantly outperforms standard $X$-mixer QAOA under both ideal ($7.3\times$ feasibility gain at $p=2$, $p=0.00042$) and noisy NISQ conditions ($+55\%$ at $p=1$, $p=0.00933$); (ii) hybrid annealing scales smoothly to 64 qubits ($3.6\times$ faster mean runtime than exact tardiness-aligned HiGHS MILP at $N=8$); and (iii) closed-loop \texttt{TraCI} integration sustains 1.6--5.8~ms epoch latency while cutting mean Tier-1 incident delivery time by 15.4\% and EV CO$_2$e emissions by 7.0\% relative to static routing. Future work will incorporate real OpenStreetMap city networks (e.g., Jaipur urban district), temporal warm-started Ring-XY QAOA exploiting inter-epoch similarity, joint charging-station queue optimization inside the QUBO, and validation on physical IBM Quantum and D-Wave Advantage hardware.
+
+\section*{Acknowledgment}
+% TODO (authors): review and edit. IEEE requires authors to disclose the use of AI-generated content.
+The authors used Claude (Anthropic), an AI system, to write the simulation and analysis code, run the experiments, prepare the figures, and draft the text of this article. The authors reviewed the content and take full responsibility for it.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{Shishir.png}}]{Shishir Singh Chauhan} (Member, IEEE) is currently serving as an Assistant Professor in the Department of Computer Science and Engineering at Manipal University Jaipur, India. He holds a Ph.D. degree in computer science and engineering. His areas of interest include machine learning, deep learning, software defect prediction, and data analytics. With over 8 years of academic and research experience, Dr. Chauhan has been actively involved in mentoring undergraduate and postgraduate students, developing innovative machine learning solutions, and contributing to high-impact publications. He has authored several peer-reviewed articles in reputed international journals and conferences and regularly participates in collaborative interdisciplinary research projects.
+
+Dr. Chauhan is also a reviewer for various scientific journals and has been a technical program committee member for national and international conferences. His academic pursuits are driven by a strong commitment to applying AI-based technologies to solve real-world challenges, particularly in domains like software engineering, healthcare, and intelligent systems.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{sl.png}}]{Surbhi Syal} is currently working as an Assistant Professor in the Department of Computer Science and Engineering at Manipal University Jaipur, Rajasthan, India. Her research interests include software defect prediction, software engineering, machine learning, and artificial intelligence. She has published several research articles in reputed journals and conferences in the area of software defect prediction and has presented her research work at various international conferences. She has also reviewed numerous research papers for reputed journals and conferences in her domain of expertise.
+\end{IEEEbiography}
+
+\EOD
+
+\end{document}
