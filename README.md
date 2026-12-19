@@ -18,9 +18,6 @@ This repository contains the reproducible source code, SUMO simulation scenarios
 │   ├── grid5x5/                 # Tier-1 5x5 signalized grid (low, moderate, congested)
 │   └── grid8x8/                 # Tier-2 8x8 urban district (moderate, congested)
 ├── results/                     # Verified CSV logs, statistical tests, and vector PDF/PNG figures
-├── paper/
-│   ├── ieee_access/             # Official IEEE Access LaTeX source (main_access.tex, PDF, figures)
-│   └── HQC_EVRP_IEEE_Access_Overleaf.zip
 ├── run_q1_experiments.py        # Full multi-seed Exp 1–4 benchmark suite
 ├── run_ieee_access_polish.py    # Tier-2 3-seed expansion + paired t-test & Wilcoxon tests
 ├── generate_architecture_fig.py # Vector PDF/PNG system architecture diagram generator

@@ -22,6 +22,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Large staging/temp directories
-paper/_overleaf_stage/
-paper/ieee_access/ACCESS_latex_template_20260513/
+# Unpublished manuscript & local staging files (keep local only)
+paper/
+research_proposal.md
